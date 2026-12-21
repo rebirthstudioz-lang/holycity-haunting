@@ -1006,3 +1006,113 @@ canvas.onpointermove=e=>{if(document.pointerLockElement!==canvas&&!paused&&canva
 if(typeof location!=='undefined'&&true)window.addEventListener('load',()=>start.click(),{once:true});
 }
 })();</script>
+<style>
+  @media (pointer: coarse), (max-width: 950px) {
+    html, body { touch-action: none !important; user-select: none !important; -webkit-user-select: none !important; }
+    /* Hide the 4 small arrow boxes on touchscreens */
+    button:has(svg), [aria-label*="Left"], [aria-label*="Right"], [aria-label*="Up"], [aria-label*="Down"] {
+      /* Handled dynamically below */
+    }
+    #hc-stick-zone {
+      position: fixed; left: 0; bottom: 0; width: 42vw; height: 65vh;
+      z-index: 9998; touch-action: none;
+    }
+    #hc-stick-base {
+      position: fixed; width: 120px; height: 120px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12); border: 2px solid rgba(255, 255, 255, 0.35);
+      display: none; pointer-events: none; transform: translate(-50%, -50%); z-index: 9999;
+    }
+    #hc-stick-nub {
+      position: absolute; left: 50%; top: 50%; width: 52px; height: 52px;
+      border-radius: 50%; background: rgba(255, 255, 255, 0.75);
+      transform: translate(-50%, -50%);
+    }
+    .hc-fire-big {
+      position: fixed !important; right: 24px !important; bottom: 24px !important;
+      width: 86px !important; height: 86px !important; border-radius: 50% !important;
+      font-size: 16px !important; font-weight: 800 !important; z-index: 9999 !important;
+    }
+    .hc-dash-arc {
+      position: fixed !important; right: 124px !important; bottom: 26px !important;
+      width: 64px !important; height: 64px !important; border-radius: 50% !important;
+      font-size: 13px !important; z-index: 9999 !important;
+    }
+    .hc-echo-arc {
+      position: fixed !important; right: 108px !important; bottom: 102px !important;
+      width: 64px !important; height: 64px !important; border-radius: 50% !important;
+      font-size: 13px !important; z-index: 9999 !important;
+    }
+    .hc-load-arc {
+      position: fixed !important; right: 32px !important; bottom: 124px !important;
+      width: 60px !important; height: 60px !important; border-radius: 50% !important;
+      font-size: 13px !important; z-index: 9999 !important;
+    }
+  }
+</style>
+
+<script>
+(function() {
+  if (!('ontouchstart' in window) && navigator.maxTouchPoints === 0) return;
+
+  window.addEventListener('load', () => {
+    // 1. Style right-hand buttons into Dual-Thumb Arc
+    document.querySelectorAll('button').forEach(btn => {
+      const txt = btn.textContent.trim().toUpperCase();
+      if (txt === 'FIRE') btn.classList.add('hc-fire-big');
+      if (txt === 'DASH') btn.classList.add('hc-dash-arc');
+      if (txt === 'ECHO') btn.classList.add('hc-echo-arc');
+      if (txt === 'LOAD') btn.classList.add('hc-load-arc');
+      if (['◀','▲','▼','▶'].includes(txt)) btn.style.opacity = '0.15';
+    });
+
+    // 2. Add Floating 360 Virtual Joystick on Left Side
+    const zone = document.createElement('div'); zone.id = 'hc-stick-zone';
+    const base = document.createElement('div'); base.id = 'hc-stick-base';
+    const nub = document.createElement('div'); nub.id = 'hc-stick-nub';
+    base.appendChild(nub); document.body.appendChild(zone); document.body.appendChild(base);
+
+    const activeKeys = { KeyW: false, KeyS: false, KeyA: false, KeyD: false };
+    function setKey(code, down) {
+      if (activeKeys[code] === down) return;
+      activeKeys[code] = down;
+      window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code.replace('Key','').toLowerCase(), bubbles: true }));
+    }
+
+    let touchId = null, startX = 0, startY = 0;
+    zone.addEventListener('touchstart', e => {
+      if (touchId !== null) return;
+      const t = e.changedTouches[0];
+      touchId = t.identifier; startX = t.clientX; startY = t.clientY;
+      base.style.left = startX + 'px'; base.style.top = startY + 'px';
+      base.style.display = 'block';
+    }, { passive: false });
+
+    zone.addEventListener('touchmove', e => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier !== touchId) continue;
+        const dx = t.clientX - startX, dy = t.clientY - startY;
+        const dist = Math.min(45, Math.hypot(dx, dy));
+        const ang = Math.atan2(dy, dx);
+        nub.style.transform = `translate(calc(-50% + ${Math.cos(ang)*dist}px), calc(-50% + ${Math.sin(ang)*dist}px))`;
+        setKey('KeyW', dy < -14);
+        setKey('KeyS', dy > 14);
+        setKey('KeyA', dx < -14);
+        setKey('KeyD', dx > 14);
+      }
+    }, { passive: false });
+ss
+    const resetStick = e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier !== touchId) continue;
+        touchId = null; base.style.display = 'none';
+        nub.style.transform = 'translate(-50%, -50%)';
+        ['KeyW','KeyS','KeyA','KeyD'].forEach(k => setKey(k, false));
+      }
+    };
+    zone.addEventListener('touchend', resetStick);
+    zone.addEventListener('touchcancel', resetStick);
+  });
+})();
+</script>
+
