@@ -1616,6 +1616,138 @@ to me
   });
 })();
 </script>
+(no subject)
+Inbox
+
+Brian Rhodehamel <rebirthstudioz@gmail.com>
+10:52 PM (0 minutes ago)
+to me
+
+<style>
+  @media (pointer: coarse), (max-width: 950px) {
+    html, body { touch-action: none !important; user-select: none !important; -webkit-user-select: none !important; }
+    #hc-stick-zone {
+      position: fixed; left: 0; bottom: 0; width: 42vw; height: 70vh;
+      z-index: 9998; touch-action: none;
+    }
+    #hc-stick-base {
+      position: fixed; left: 95px; bottom: 85px; width: 120px; height: 120px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14); border: 2px solid rgba(255, 255, 255, 0.45);
+      display: block; pointer-events: none; transform: translate(-50%, 50%); z-index: 9999;
+    }
+    #hc-stick-nub {
+      position: absolute; left: 50%; top: 50%; width: 52px; height: 52px;
+      border-radius: 50%; background: rgba(255, 255, 255, 0.85);
+      transform: translate(-50%, -50%);
+    }
+    .hc-fire-big {
+      position: fixed !important; right: 24px !important; bottom: 24px !important;
+      width: 86px !important; height: 86px !important; border-radius: 50% !important;
+      font-size: 16px !important; font-weight: 800 !important; z-index: 9999 !important;
+    }
+    .hc-dash-arc {
+      position: fixed !important; right: 124px !important; bottom: 26px !important;
+      width: 64px !important; height: 64px !important; border-radius: 50% !important;
+      font-size: 13px !important; z-index: 9999 !important;
+    }
+    .hc-echo-arc {
+      position: fixed !important; right: 108px !important; bottom: 102px !important;
+      width: 64px !important; height: 64px !important; border-radius: 50% !important;
+      font-size: 13px !important; z-index: 9999 !important;
+    }
+    .hc-load-arc {
+      position: fixed !important; right: 32px !important; bottom: 124px !important;
+      width: 60px !important; height: 60px !important; border-radius: 50% !important;
+      font-size: 13px !important; z-index: 9999 !important;
+    }
+  }
+</style>
+
+<script>
+(function() {
+  if (!('ontouchstart' in window) && navigator.maxTouchPoints === 0) return;
+
+  const hideArrows = () => {
+    document.querySelectorAll('button').forEach(btn => {
+      const txt = btn.textContent.trim();
+      const up = txt.toUpperCase();
+      if (up === 'FIRE') btn.classList.add('hc-fire-big');
+      if (up === 'DASH') btn.classList.add('hc-dash-arc');
+      if (up === 'ECHO' || up.startsWith('E ')) btn.classList.add('hc-echo-arc');
+      if (up === 'LOAD') btn.classList.add('hc-load-arc');
+      if (['◀','▲','▼','▶'].includes(txt)) {
+        btn.style.setProperty('display', 'none', 'important');
+        if (btn.parentElement && btn.parentElement.children.length === 4) {
+          btn.parentElement.style.setProperty('display', 'none', 'important');
+        }
+      }
+    });
+  };
+
+  window.addEventListener('load', () => {
+    hideArrows();
+    setTimeout(hideArrows, 600);
+    setTimeout(hideArrows, 1800);
+
+    const zone = document.createElement('div'); zone.id = 'hc-stick-zone';
+    const base = document.createElement('div'); base.id = 'hc-stick-base';
+    const nub = document.createElement('div'); nub.id = 'hc-stick-nub';
+    base.appendChild(nub); document.body.appendChild(zone); document.body.appendChild(base);
+
+    const state = { w: false, s: false, a: false, d: false };
+    function pressKey(k, down) {
+      if (state[k] === down) return;
+      state[k] = down;
+      if (typeof keys !== 'undefined') keys[k] = down;
+      const ev = new KeyboardEvent(down ? 'keydown' : 'keyup', {
+        key: k, code: 'Key' + k.toUpperCase(), keyCode: k.toUpperCase().charCodeAt(0), bubbles: true
+      });
+      window.dispatchEvent(ev);
+    }
+
+    let touchId = null, startX = 0, startY = 0;
+    zone.addEventListener('touchstart', e => {
+      e.preventDefault();
+      if (touchId !== null) return;
+      const t = e.changedTouches[0];
+      touchId = t.identifier; startX = t.clientX; startY = t.clientY;
+      base.style.left = startX + 'px'; base.style.top = startY + 'px';
+      base.style.bottom = 'auto'; base.style.transform = 'translate(-50%, -50%)';
+    }, { passive: false });
+
+    zone.addEventListener('touchmove', e => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier !== touchId) continue;
+        const dx = t.clientX - startX, dy = t.clientY - startY;
+        const dist = Math.min(45, Math.hypot(dx, dy));
+        const ang = Math.atan2(dy, dx);
+        nub.style.transform = `translate(calc(-50% + ${Math.cos(ang)*dist}px), calc(-50% + ${Math.sin(ang)*dist}px))`;
+        pressKey('w', dy < -12);
+        pressKey('s', dy > 12);
+        pressKey('a', dx < -12);
+        pressKey('d', dx > 12);
+      }
+    }, { passive: false });
+
+    const resetStick = e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier !== touchId) continue;
+        touchId = null;
+        base.style.left = '95px'; base.style.top = 'auto'; base.style.bottom = '85px';
+        base.style.transform = 'translate(-50%, 50%)';
+        nub.style.transform = 'translate(-50%, -50%)';
+        ['w','s','a','d'].forEach(k => pressKey(k, false));
+      }
+    };
+    zone.addEventListener('touchend', resetStick);
+    zone.addEventListener('touchcancel', resetStick);
+  });
+})();
+</script>
+
+
+
 
 
 
